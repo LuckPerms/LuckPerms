@@ -53,10 +53,12 @@ import net.luckperms.api.query.Flag;
 import net.luckperms.api.query.QueryMode;
 import net.luckperms.api.query.QueryOptions;
 import net.luckperms.api.query.meta.MetaValueSelector;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.IllformedLocaleException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -88,6 +90,22 @@ public final class ConfigKeys {
      * The name of the server
      */
     public static final ConfigKey<String> SERVER = lowercaseStringKey("server", "global");
+
+    /**
+     * The locale to use for LuckPerms messages, or null to use the recipient's locale.
+     */
+    public static final ConfigKey<@Nullable Locale> MESSAGE_LOCALE = key(c -> {
+        String value = c.getString("message-locale", "").trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+
+        try {
+            return new Locale.Builder().setLanguageTag(value).build();
+        } catch (IllformedLocaleException e) {
+            throw new IllegalArgumentException("Invalid message-locale '" + value + "'. Expected a BCP 47 language tag.", e);
+        }
+    });
 
     /**
      * How many minutes to wait between syncs. A value <= 0 will disable syncing.

@@ -28,7 +28,6 @@ package me.lucko.luckperms.velocity;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
-import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.sender.Sender;
 import me.lucko.luckperms.common.sender.SenderFactory;
 import me.lucko.luckperms.velocity.service.CompatibilityUtil;
@@ -66,7 +65,7 @@ public class VelocitySenderFactory extends SenderFactory<LPVelocityPlugin, Comma
         if (source instanceof Player) {
             locale = ((Player) source).getPlayerSettings().getLocale();
         }
-        Component rendered = TranslationManager.render(message, locale);
+        Component rendered = renderMessage(message, locale);
         AdventureCompat.sendMessage(source, rendered);
     }
 
