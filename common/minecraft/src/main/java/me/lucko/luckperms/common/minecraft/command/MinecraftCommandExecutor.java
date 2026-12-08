@@ -28,6 +28,7 @@ package me.lucko.luckperms.common.minecraft.command;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -43,7 +44,7 @@ import me.lucko.luckperms.common.minecraft.MinecraftLuckPermsPlugin;
 import me.lucko.luckperms.common.sender.Sender;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.selector.EntitySelectorParser;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.Permission;
@@ -65,10 +66,15 @@ public class MinecraftCommandExecutor extends CommandManager implements Command<
     }
 
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        register(dispatcher, StringArgumentType.greedyString(), this);
+    }
+
+    protected void register(CommandDispatcher<CommandSourceStack> dispatcher, ArgumentType<String> argumentType,
+                            SuggestionProvider<CommandSourceStack> suggestions) {
         for (String alias : COMMAND_ALIASES) {
             LiteralCommandNode<CommandSourceStack> command = Commands.literal(alias).executes(this).build();
-            ArgumentCommandNode<CommandSourceStack, String> argument = Commands.argument("args", StringArgumentType.greedyString())
-                    .suggests(this)
+            ArgumentCommandNode<CommandSourceStack, String> argument = Commands.argument("args", argumentType)
+                    .suggests(suggestions)
                     .executes(this)
                     .build();
 
@@ -103,7 +109,10 @@ public class MinecraftCommandExecutor extends CommandManager implements Command<
 
     @Override
     public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
-        CommandSourceStack source = context.getSource();
+        return getSuggestions(context.getSource(), builder);
+    }
+
+    protected CompletableFuture<Suggestions> getSuggestions(CommandSourceStack source, SuggestionsBuilder builder) {
         Sender sender = this.plugin.getSenderFactory().wrap(source);
 
         int idx = builder.getStart();
@@ -145,7 +154,7 @@ public class MinecraftCommandExecutor extends CommandManager implements Command<
 
             List<ServerPlayer> matchedPlayers;
             try {
-                matchedPlayers = EntityArgument.entities().parse(new StringReader(arg)).findPlayers(atAllowedSource);
+                matchedPlayers = new EntitySelectorParser(new StringReader(arg), true).parse().findPlayers(atAllowedSource);
             } catch (CommandSyntaxException e) {
                 this.plugin.getLogger().warn("Error parsing selector '" + arg + "' for " + source + " executing " + args, e);
                 continue;

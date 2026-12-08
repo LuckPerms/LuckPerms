@@ -66,7 +66,7 @@ public class FabricConnectionListener extends AbstractConnectionListener {
         /* Called when the player first attempts a connection with the server. */
 
         // Get their profile from the net handler - it should have been initialised by now.
-        GameProfile profile = ((ServerLoginPacketListenerImplAccessor) netHandler).getAuthenticatedProfile();
+        GameProfile profile = ((ServerLoginPacketListenerImplAccessor) netHandler).getResolvedUserProfile();
         UUID uniqueId = profile.id();
         String username = profile.name();
 
