@@ -29,14 +29,10 @@ import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.lucko.luckperms.common.config.ConfigKeys;
-import me.lucko.luckperms.common.locale.Message;
-import me.lucko.luckperms.common.minecraft.command.BrigadierInjector;
 import me.lucko.luckperms.neoforge.LPNeoForgePlugin;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.server.players.ServerOpList;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
@@ -52,28 +48,22 @@ public class NeoForgePlatformListener {
 
     @SubscribeEvent
     public void onCommand(CommandEvent event) {
-        CommandContextBuilder<CommandSourceStack> context = event.getParseResults().getContext();
+        CommandContextBuilder<ParseContext> context = event.getParseResults().getParseResults().getContext();
 
         if (!this.plugin.getConfiguration().get(ConfigKeys.OPS_ENABLED)) {
-            for (ParsedCommandNode<CommandSourceStack> node : context.getNodes()) {
+            for (ParsedCommandNode<ParseContext> node : context.getNodes()) {
                 if (!(node.getNode() instanceof LiteralCommandNode)) {
                     continue;
                 }
 
                 String name = node.getNode().getName().toLowerCase(Locale.ROOT);
                 if (name.equals("op") || name.equals("deop")) {
-                    Message.OP_DISABLED.send(this.plugin.getSenderFactory().wrap(context.getSource()));
+                    // Message.OP_DISABLED.send(this.plugin.getSenderFactory().wrap(context.getSource())); TODO
                     event.setCanceled(true);
                     return;
                 }
             }
         }
-    }
-
-    @SubscribeEvent
-    public void onAddReloadListener(AddServerReloadListenersEvent event) {
-        Commands commands = event.getServerResources().getCommands();
-        BrigadierInjector.inject(this.plugin, commands.getDispatcher());
     }
 
     @SubscribeEvent

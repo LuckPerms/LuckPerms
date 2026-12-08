@@ -43,18 +43,26 @@ import me.lucko.luckperms.common.minecraft.MinecraftLuckPermsPlugin;
 import me.lucko.luckperms.common.sender.Sender;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.arguments.selector.EntitySelectorParser;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.world.entity.Entity;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.concurrent.CompletableFuture;
 
-public class MinecraftCommandExecutor extends CommandManager implements Command<CommandSourceStack>, SuggestionProvider<CommandSourceStack> {
+public class MinecraftCommandExecutor extends CommandManager implements Command<CommandSourceStack>, ServerOnlyCustomSuggestion {
     private static final String[] COMMAND_ALIASES = new String[]{"luckperms", "lp", "perm", "perms", "permission", "permissions"};
 
     private final MinecraftLuckPermsPlugin<?, ?> plugin;
@@ -67,8 +75,8 @@ public class MinecraftCommandExecutor extends CommandManager implements Command<
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         for (String alias : COMMAND_ALIASES) {
             LiteralCommandNode<CommandSourceStack> command = Commands.literal(alias).executes(this).build();
-            ArgumentCommandNode<CommandSourceStack, String> argument = Commands.argument("args", StringArgumentType.greedyString())
-                    .suggests(this)
+            ArgumentCommandNode<CommandSourceStack, String> argument = Commands.argument("args", StringArgument.greedyString())
+                    .suggests(SuggestionProviders.serverOnly(this))
                     .executes(this)
                     .build();
 
@@ -102,9 +110,14 @@ public class MinecraftCommandExecutor extends CommandManager implements Command<
     }
 
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
-        CommandSourceStack source = context.getSource();
-        Sender sender = this.plugin.getSenderFactory().wrap(source);
+    public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+        Entity entity = context.getSource().entity();
+        if (!(entity instanceof ServerPlayer serverPlayer)) {
+            return Suggestions.empty();
+        }
+
+        CommandSourceStack commandSourceStack = serverPlayer.createCommandSourceStack();
+        Sender sender = this.plugin.getSenderFactory().wrap(commandSourceStack);
 
         int idx = builder.getStart();
 
@@ -114,7 +127,7 @@ public class MinecraftCommandExecutor extends CommandManager implements Command<
         List<String> arguments = ArgumentTokenizer.TAB_COMPLETE.tokenizeInput(buffer);
         List<String> resolvedArguments;
         if (this.plugin.getConfiguration().get(ConfigKeys.RESOLVE_COMMAND_SELECTORS)) {
-            resolvedArguments = resolveSelectors(source, new ArrayList<>(arguments));
+            resolvedArguments = resolveSelectors(commandSourceStack, new ArrayList<>(arguments));
         } else {
             resolvedArguments = arguments;
         }
@@ -145,7 +158,7 @@ public class MinecraftCommandExecutor extends CommandManager implements Command<
 
             List<ServerPlayer> matchedPlayers;
             try {
-                matchedPlayers = EntityArgument.entities().parse(new StringReader(arg)).findPlayers(atAllowedSource);
+                matchedPlayers = new EntitySelectorParser(new StringReader(arg), true).parse().findPlayers(atAllowedSource);
             } catch (CommandSyntaxException e) {
                 this.plugin.getLogger().warn("Error parsing selector '" + arg + "' for " + source + " executing " + args, e);
                 continue;
