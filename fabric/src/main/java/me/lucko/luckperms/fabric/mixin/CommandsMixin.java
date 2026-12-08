@@ -25,10 +25,10 @@
 
 package me.lucko.luckperms.fabric.mixin;
 
-import com.mojang.brigadier.ParseResults;
 import me.lucko.luckperms.fabric.event.PreExecuteCommandCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -37,8 +37,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Commands.class)
 public class CommandsMixin {
     @Inject(at = @At("HEAD"), method = "performCommand", cancellable = true)
-    private void commandExecuteCallback(ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
-        if (!PreExecuteCommandCallback.EVENT.invoker().onPreExecuteCommand(parseResults.getContext().getSource(), command)) {
+    private static void commandExecuteCallback(CommandSourceStack source, ParseBox.Result parseResult, String command, CallbackInfo ci) {
+        if (!PreExecuteCommandCallback.EVENT.invoker().onPreExecuteCommand(source, command)) {
             ci.cancel();
         }
     }

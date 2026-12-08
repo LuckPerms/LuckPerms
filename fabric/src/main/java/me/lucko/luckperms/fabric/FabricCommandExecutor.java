@@ -25,8 +25,12 @@
 
 package me.lucko.luckperms.fabric;
 
+import com.mojang.brigadier.suggestion.Suggestions;
 import me.lucko.luckperms.common.minecraft.command.MinecraftCommandExecutor;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.level.ServerPlayer;
 
 public class FabricCommandExecutor extends MinecraftCommandExecutor {
     public FabricCommandExecutor(LPFabricPlugin plugin) {
@@ -34,6 +38,13 @@ public class FabricCommandExecutor extends MinecraftCommandExecutor {
     }
 
     public void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            register(dispatcher, StringArgument.greedyString(), SuggestionProviders.serverOnly((server, context, builder) -> {
+                if (context.getSource().entity() instanceof ServerPlayer player) {
+                    return getSuggestions(player.createCommandSourceStack(), builder);
+                }
+                return Suggestions.empty();
+            }));
+        });
     }
 }
