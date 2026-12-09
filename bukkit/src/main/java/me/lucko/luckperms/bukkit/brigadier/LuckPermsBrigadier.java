@@ -43,16 +43,20 @@ public final class LuckPermsBrigadier {
 
     public static void register(LPBukkitPlugin plugin, Command pluginCommand) throws Exception {
         Commodore commodore = CommodoreProvider.getCommodore(plugin.getLoader());
+        Paper26BrigadierAdapter adapter = Paper26BrigadierAdapter.create(plugin.getLoader().getServer().getClass().getClassLoader());
         try (InputStream is = plugin.getBootstrap().getResourceStream("luckperms.commodore")) {
             if (is == null) {
                 throw new Exception("Brigadier command data missing from jar");
             }
 
-            LiteralCommandNode<?> commandNode = CommodoreFileReader.INSTANCE.parse(is);
+            LiteralCommandNode<?> commandNode = (adapter == null ? CommodoreFileReader.INSTANCE : adapter.reader()).parse(is);
             commodore.register(pluginCommand, commandNode, player -> {
                 Sender playerAsSender = plugin.getSenderFactory().wrap(player);
                 return plugin.getCommandManager().hasPermissionForAny(playerAsSender);
             });
+            if (adapter != null) {
+                adapter.restoreSuggestions(commandNode);
+            }
         }
     }
 
