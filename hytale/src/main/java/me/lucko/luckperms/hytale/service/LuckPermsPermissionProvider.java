@@ -216,6 +216,21 @@ public class LuckPermsPermissionProvider implements PermissionProvider {
     }
 
     @Override
+    public @NonNull Set<UUID> getUsersInGroup(@NonNull String group) {
+        Set<UUID> users = this.plugin.getUserManager().getAll().values().stream()
+                .filter(user -> userInGroup(user, group))
+                .map(User::getUniqueId)
+                .collect(Collectors.toSet());
+
+        if (this.delegateToHytaleProvider) {
+            users = new HashSet<>(users);
+            users.addAll(this.hytaleProvider.getUsersInGroup(group));
+        }
+
+        return users;
+    }
+
+    @Override
     public @NonNull Set<UUID> addUserPermissions(@NonNull Collection<UUID> userUniqueIds, @NonNull Set<String> permissions) {
         return this.delegateToHytaleProvider
                 ? this.hytaleProvider.addUserPermissions(userUniqueIds, permissions)
@@ -226,6 +241,13 @@ public class LuckPermsPermissionProvider implements PermissionProvider {
     public @NonNull Set<UUID> removeUserPermissionFromAll(@NonNull String permission) {
         return this.delegateToHytaleProvider
                 ? this.hytaleProvider.removeUserPermissionFromAll(permission)
+                : Set.of();
+    }
+
+    @Override
+    public @NonNull Set<UUID> removeAllUsersFromGroup(@NonNull String group) {
+        return this.delegateToHytaleProvider
+                ? this.hytaleProvider.removeAllUsersFromGroup(group)
                 : Set.of();
     }
 
@@ -250,6 +272,18 @@ public class LuckPermsPermissionProvider implements PermissionProvider {
 
         Tristate result = user.getCachedData().getPermissionData().checkPermission(permission, CheckOrigin.PLATFORM_API_HAS_PERMISSION).result();
         return inverted != result.asBoolean();
+    }
+
+    /**
+     * Checks if a LuckPerms user is in a given group.
+     *
+     * @param user the user
+     * @param group the group to check
+     * @return true if the user is in the group, false otherwise
+     */
+    private static boolean userInGroup(User user, String group) {
+        return user.getOwnInheritanceNodes(user.getQueryOptions()).stream()
+                .anyMatch(node -> node.getGroupName().equals(group));
     }
 
     /**
