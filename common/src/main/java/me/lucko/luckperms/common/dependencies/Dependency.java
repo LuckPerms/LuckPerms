@@ -126,15 +126,15 @@ public enum Dependency {
     COMMODORE(
             "me{}lucko",
             "commodore",
-            "2.2",
-            "hmZ3A/Sf8LvrT95buTlFNwdEBZ36X9Ks8SKOS1b7f28=",
+            "2.3",
+            "iqOEgGY51q1qkrydD9jgUncfOxKQCxig2N2XtmI5sL4=",
             Relocation.of("commodore", "me{}lucko{}commodore")
     ),
     COMMODORE_FILE(
             "me{}lucko",
             "commodore-file",
-            "1.0",
-            "V9++dyp9RbzD4DLO2R9upF8Z8v5SWasyX8ocqYRAMow=",
+            "1.1",
+            "PzE88NE5m4523LkXWeXRArB1lMIaRsdJm8/Oy4wo+5c=",
             Relocation.of("commodore", "me{}lucko{}commodore")
     ),
     MARIADB_DRIVER(
