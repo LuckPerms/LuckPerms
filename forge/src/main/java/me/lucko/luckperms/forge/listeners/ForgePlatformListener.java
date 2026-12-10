@@ -25,56 +25,68 @@
 
 package me.lucko.luckperms.forge.listeners;
 
+import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.lucko.luckperms.common.config.ConfigKeys;
 import me.lucko.luckperms.common.locale.Message;
-import me.lucko.luckperms.common.minecraft.command.BrigadierInjector;
 import me.lucko.luckperms.forge.LPForgePlugin;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.server.players.ServerOpList;
-import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.util.Locale;
 
 public class ForgePlatformListener {
+    private static final Field PARSE_RESULTS_FIELD;
+    static {
+        try {
+            PARSE_RESULTS_FIELD = ParseBox.Result.class.getDeclaredField("parseResults");
+            PARSE_RESULTS_FIELD.setAccessible(true);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private final LPForgePlugin plugin;
 
     public ForgePlatformListener(LPForgePlugin plugin) {
         this.plugin = plugin;
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     @SubscribeEvent
     public boolean onCommand(CommandEvent event) {
-        CommandContextBuilder<CommandSourceStack> context = event.getParseResults().getContext();
+        ParseResults<ParseContext> parseResults;
+        try {
+            parseResults = (ParseResults) PARSE_RESULTS_FIELD.get(event.getParseResults());
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+
+        CommandContextBuilder<ParseContext> context = parseResults.getContext();
 
         if (!this.plugin.getConfiguration().get(ConfigKeys.OPS_ENABLED)) {
-            for (ParsedCommandNode<CommandSourceStack> node : context.getNodes()) {
+            for (ParsedCommandNode<ParseContext> node : context.getNodes()) {
                 if (!(node.getNode() instanceof LiteralCommandNode)) {
                     continue;
                 }
 
                 String name = node.getNode().getName().toLowerCase(Locale.ROOT);
                 if (name.equals("op") || name.equals("deop")) {
-                    Message.OP_DISABLED.send(this.plugin.getSenderFactory().wrap(context.getSource()));
+                    Message.OP_DISABLED.send(this.plugin.getSenderFactory().wrap(event.getContext()));
                     return true; // cancel
                 }
             }
         }
 
         return false; // don't cancel
-    }
-
-    @SubscribeEvent
-    public void onAddReloadListener(AddReloadListenerEvent event) {
-        Commands commands = event.getServerResources().getCommands();
-        BrigadierInjector.inject(this.plugin, commands.getDispatcher());
     }
 
     @SubscribeEvent

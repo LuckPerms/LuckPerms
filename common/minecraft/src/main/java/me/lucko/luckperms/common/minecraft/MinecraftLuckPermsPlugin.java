@@ -100,7 +100,8 @@ public abstract class MinecraftLuckPermsPlugin<P extends MinecraftLuckPermsPlugi
     @Override
     public final Sender getConsoleSender() {
         return this.bootstrap.getServer()
-                .map(server -> getSenderFactory().wrap(server.createCommandSourceStack()))
+                .map(MinecraftServer::createCommandSourceStack)
+                .map(source -> getSenderFactory().wrap(source))
                 .orElseGet(() -> new DummyConsoleSender(this) {
                     @Override
                     public void sendMessage(Component message) {

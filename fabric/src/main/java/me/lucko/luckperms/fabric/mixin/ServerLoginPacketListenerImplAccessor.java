@@ -37,7 +37,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(ServerLoginPacketListenerImpl.class)
 public interface ServerLoginPacketListenerImplAccessor {
 
-    @Accessor("authenticatedProfile")
-    GameProfile getAuthenticatedProfile();
+    @Accessor("resolvedUserProfile")
+    GameProfile getResolvedUserProfile();
 
 }
