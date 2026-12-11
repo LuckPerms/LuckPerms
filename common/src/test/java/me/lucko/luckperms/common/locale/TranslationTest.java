@@ -32,6 +32,7 @@ import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TranslationTest {
@@ -45,6 +46,16 @@ public class TranslationTest {
         for (String key : keys) {
             assertTrue(key.startsWith("luckperms."), "key " + key + " should start with 'luckperms.'");
         }
+    }
+
+    @Test
+    public void testFixedLocaleOverridesClientLocale() {
+        assertEquals(Locale.FRENCH, TranslationManager.resolveLocale(Locale.GERMAN, Locale.FRENCH));
+    }
+
+    @Test
+    public void testClientLocaleRemainsDefault() {
+        assertEquals(Locale.GERMAN, TranslationManager.resolveLocale(Locale.GERMAN, null));
     }
 
 }

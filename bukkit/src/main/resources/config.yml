@@ -33,6 +33,12 @@
 # - See: https://luckperms.net/wiki/Context
 server: global
 
+# The locale to use for LuckPerms messages.
+#
+# - Set to a language tag such as "fr" or "fr-FR" to use the same locale for all players.
+# - Leave empty to use each player's client locale.
+message-locale: ""
+
 # If the servers own UUID cache/lookup facility should be used when there is no record for a player
 # already in LuckPerms.
 #

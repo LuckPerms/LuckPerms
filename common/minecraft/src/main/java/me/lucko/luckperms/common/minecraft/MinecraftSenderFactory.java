@@ -79,7 +79,7 @@ public abstract class MinecraftSenderFactory<P extends LuckPermsPlugin> extends 
         Locale locale = sender.getEntity() instanceof ServerPlayer player
                 ? TranslationManager.parseLocale(player.clientInformation().language())
                 : null;
-        sender.sendSuccess(() -> toNativeText(TranslationManager.render(message, locale)), false);
+        sender.sendSuccess(() -> toNativeText(renderMessage(message, locale)), false);
     }
 
     @Override

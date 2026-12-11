@@ -215,6 +215,10 @@ public class TranslationManager {
         return GlobalTranslator.render(component, locale);
     }
 
+    public static @Nullable Locale resolveLocale(@Nullable Locale clientLocale, @Nullable Locale fixedLocale) {
+        return fixedLocale == null ? clientLocale : fixedLocale;
+    }
+
     public static @Nullable Locale parseLocale(@Nullable String locale) {
         return locale == null ? null : Translator.parseLocale(locale);
     }
