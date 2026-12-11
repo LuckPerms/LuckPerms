@@ -26,6 +26,7 @@
 package me.lucko.luckperms.common.messaging.redis;
 
 import me.lucko.luckperms.common.plugin.LuckPermsPlugin;
+import me.lucko.luckperms.common.plugin.scheduler.SchedulerTask;
 import net.luckperms.api.messenger.IncomingMessageConsumer;
 import net.luckperms.api.messenger.Messenger;
 import net.luckperms.api.messenger.message.OutgoingMessage;
@@ -42,6 +43,7 @@ import redis.clients.jedis.UnifiedJedis;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -56,7 +58,8 @@ public class RedisMessenger implements Messenger {
 
     private /* final */ UnifiedJedis jedis;
     private /* final */ Subscription sub;
-    private boolean closing = false;
+    private SchedulerTask keepaliveTask;
+    private volatile boolean closing = false;
 
     public RedisMessenger(LuckPermsPlugin plugin, IncomingMessageConsumer consumer) {
         this.plugin = plugin;
@@ -64,34 +67,57 @@ public class RedisMessenger implements Messenger {
     }
 
     public void init(List<String> addresses, String username, String password, boolean ssl) {
+        this.init(addresses, username, password, ssl, 0);
+    }
+
+    public void init(List<String> addresses, String username, String password, boolean ssl, int keepaliveInterval) {
         Set<HostAndPort> hosts = addresses.stream().map(RedisMessenger::parseAddress).collect(Collectors.toSet());
-        this.init(new JedisCluster(hosts, jedisConfig(username, password, ssl)));
+        this.init(new JedisCluster(hosts, jedisConfig(username, password, ssl, keepaliveInterval)), keepaliveInterval);
     }
 
     public void init(String address, String username, String password, boolean ssl) {
-        this.init(new JedisPooled(parseAddress(address), jedisConfig(username, password, ssl)));
+        this.init(address, username, password, ssl, 0);
+    }
+
+    public void init(String address, String username, String password, boolean ssl, int keepaliveInterval) {
+        this.init(new JedisPooled(parseAddress(address), jedisConfig(username, password, ssl, keepaliveInterval)), keepaliveInterval);
     }
 
     public void init(String masterName, List<String> sentinelAddresses, String username, String password, boolean ssl, String sentinelUsername, String sentinelPassword) {
+        this.init(masterName, sentinelAddresses, username, password, ssl, sentinelUsername, sentinelPassword, 0);
+    }
+
+    public void init(String masterName, List<String> sentinelAddresses, String username, String password, boolean ssl, String sentinelUsername, String sentinelPassword, int keepaliveInterval) {
         Set<HostAndPort> sentinels = sentinelAddresses.stream()
                 .map(addr -> parseAddress(addr, SENTINEL_DEFAULT_PORT))
                 .collect(Collectors.toSet());
-        this.init(new JedisSentineled(masterName, jedisConfig(username, password, ssl), sentinels, jedisConfig(sentinelUsername, sentinelPassword, ssl)));
+        this.init(new JedisSentineled(masterName, jedisConfig(username, password, ssl, keepaliveInterval), sentinels, jedisConfig(sentinelUsername, sentinelPassword, ssl, 0)), keepaliveInterval);
     }
 
-    private void init(UnifiedJedis jedis) {
+    void init(UnifiedJedis jedis, int keepaliveInterval) {
         this.jedis = jedis;
         this.sub = new Subscription(this);
         this.plugin.getBootstrap().getScheduler().executeAsync(this.sub);
+        if (keepaliveInterval > 0) {
+            this.keepaliveTask = this.plugin.getBootstrap().getScheduler().asyncRepeating(
+                    this.sub::sendPing,
+                    keepaliveInterval,
+                    TimeUnit.MILLISECONDS
+            );
+        }
     }
 
-    private static JedisClientConfig jedisConfig(String username, String password, boolean ssl) {
-        return DefaultJedisClientConfig.builder()
+    static JedisClientConfig jedisConfig(String username, String password, boolean ssl, int keepaliveInterval) {
+        DefaultJedisClientConfig.Builder builder = DefaultJedisClientConfig.builder()
                 .user(username)
                 .password(password)
                 .ssl(ssl)
-                .timeoutMillis(Protocol.DEFAULT_TIMEOUT)
-                .build();
+                .timeoutMillis(Protocol.DEFAULT_TIMEOUT);
+        if (keepaliveInterval > 0) {
+            long blockingTimeout = (long) keepaliveInterval + Protocol.DEFAULT_TIMEOUT;
+            builder.blockingSocketTimeoutMillis((int) Math.min(blockingTimeout, Integer.MAX_VALUE));
+        }
+        return builder.build();
     }
 
     private static HostAndPort parseAddress(String address) {
@@ -115,7 +141,12 @@ public class RedisMessenger implements Messenger {
     @Override
     public void close() {
         this.closing = true;
-        this.sub.unsubscribe();
+        if (this.keepaliveTask != null) {
+            this.keepaliveTask.cancel();
+        }
+        if (this.sub.isSubscribed()) {
+            this.sub.unsubscribe();
+        }
         this.jedis.close();
     }
 
@@ -166,6 +197,19 @@ public class RedisMessenger implements Messenger {
                 return;
             }
             this.messenger.consumer.consumeIncomingMessageAsString(msg);
+        }
+
+        void sendPing() {
+            if (this.messenger.closing || !isSubscribed()) {
+                return;
+            }
+            try {
+                ping();
+            } catch (Exception e) {
+                if (!this.messenger.closing) {
+                    this.messenger.plugin.getLogger().warn("Failed to send Redis pubsub keepalive ping", e);
+                }
+            }
         }
 
         private boolean isRedisAlive() {
