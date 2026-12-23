@@ -28,9 +28,12 @@ package me.lucko.luckperms.hytale.service;
 import com.google.common.collect.ImmutableSet;
 import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * A thread-safe map of player UUIDs to their virtual groups.
@@ -59,11 +62,14 @@ public class PlayerVirtualGroupsMap {
         });
     }
 
-    public void removePlayerFromGroup(UUID uuid, String group) {
+    public boolean removePlayerFromGroup(UUID uuid, String group) {
+        AtomicBoolean removed = new AtomicBoolean();
         this.uuidToGroups.computeIfPresent(uuid, (key, existing) -> {
             if (!existing.contains(group)) {
+                removed.set(false);
                 return existing;
             } else {
+                removed.set(true);
                 if (existing.size() == 1) {
                     return null;
                 }
@@ -77,6 +83,27 @@ public class PlayerVirtualGroupsMap {
                 return builder.build();
             }
         });
+        return removed.get();
+    }
+
+    public Set<UUID> removeAllPlayersFromGroup(String group) {
+        Set<UUID> removed = new HashSet<>();
+        for (UUID uuid : this.uuidToGroups.keySet()) {
+            if (removePlayerFromGroup(uuid, group)) {
+                removed.add(uuid);
+            }
+        }
+        return removed;
+    }
+
+    public Set<UUID> getAllPlayersInGroup(String group) {
+        Set<UUID> players = new HashSet<>();
+        this.uuidToGroups.forEach((uuid, groups) -> {
+            if (groups.contains(group)) {
+                players.add(uuid);
+            }
+        });
+        return players;
     }
 
     public void addPlayerToGroupAndRemoveAllOthers(UUID uuid, String group) {

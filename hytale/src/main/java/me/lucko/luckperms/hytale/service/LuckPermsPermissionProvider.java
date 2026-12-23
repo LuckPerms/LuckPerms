@@ -217,13 +217,13 @@ public class LuckPermsPermissionProvider implements PermissionProvider {
 
     @Override
     public @NonNull Set<UUID> getUsersInGroup(@NonNull String group) {
-        Set<UUID> users = this.plugin.getUserManager().getAll().values().stream()
+        Set<UUID> users = new HashSet<>(this.playerVirtualGroupsMap.getAllPlayersInGroup(group));
+        this.plugin.getUserManager().getAll().values().stream()
                 .filter(user -> userInGroup(user, group))
                 .map(User::getUniqueId)
-                .collect(Collectors.toSet());
+                .forEach(users::add);
 
         if (this.delegateToHytaleProvider) {
-            users = new HashSet<>(users);
             users.addAll(this.hytaleProvider.getUsersInGroup(group));
         }
 
@@ -246,9 +246,11 @@ public class LuckPermsPermissionProvider implements PermissionProvider {
 
     @Override
     public @NonNull Set<UUID> removeAllUsersFromGroup(@NonNull String group) {
-        return this.delegateToHytaleProvider
-                ? this.hytaleProvider.removeAllUsersFromGroup(group)
-                : Set.of();
+        Set<UUID> users = new HashSet<>(this.playerVirtualGroupsMap.removeAllPlayersFromGroup(group));
+        if (this.delegateToHytaleProvider) {
+            users.addAll(this.hytaleProvider.removeAllUsersFromGroup(group));
+        }
+        return users;
     }
 
     /**
