@@ -35,11 +35,13 @@ import me.lucko.luckperms.common.plugin.util.AbstractConnectionListener;
 import me.lucko.luckperms.fabric.LPFabricPlugin;
 import me.lucko.luckperms.fabric.mixin.ServerLoginPacketListenerImplAccessor;
 import me.lucko.luckperms.fabric.model.MixinUser;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerLoginConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerLoginNetworking.LoginSynchronizer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.kyori.adventure.text.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -49,6 +51,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public class FabricConnectionListener extends AbstractConnectionListener {
+    private static final Identifier EARLY_PHASE = Identifier.fromNamespaceAndPath("luckperms", "early");
+
     private final LPFabricPlugin plugin;
 
     public FabricConnectionListener(LPFabricPlugin plugin) {
@@ -58,7 +62,8 @@ public class FabricConnectionListener extends AbstractConnectionListener {
 
     public void registerListeners() {
         ServerLoginConnectionEvents.QUERY_START.register(this::onPreLogin);
-        ServerPlayConnectionEvents.JOIN.register(this::onLogin);
+        ServerPlayConnectionEvents.INIT.addPhaseOrdering(EARLY_PHASE, Event.DEFAULT_PHASE);
+        ServerPlayConnectionEvents.INIT.register(EARLY_PHASE, this::onLogin);
         ServerPlayConnectionEvents.DISCONNECT.register(this::onDisconnect);
     }
 
@@ -106,7 +111,7 @@ public class FabricConnectionListener extends AbstractConnectionListener {
         }
     }
 
-    private void onLogin(ServerGamePacketListenerImpl netHandler, PacketSender packetSender, MinecraftServer server) {
+    private void onLogin(ServerGamePacketListenerImpl netHandler, MinecraftServer server) {
         final ServerPlayer player = netHandler.player;
 
         if (this.plugin.getConfiguration().get(ConfigKeys.DEBUG_LOGINS)) {
