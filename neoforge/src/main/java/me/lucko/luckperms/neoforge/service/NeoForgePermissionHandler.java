@@ -38,6 +38,7 @@ import net.luckperms.api.query.QueryOptions;
 import net.luckperms.api.util.Tristate;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.server.permission.handler.IPermissionHandler;
 import net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
@@ -76,7 +77,12 @@ public class NeoForgePermissionHandler implements IPermissionHandler {
     }
 
     @Override
-    public <T> T getPermission(ServerPlayer player, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
+    public <T> T getPermission(PermissionSetSupplier supplier, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
+        ServerPlayer player = supplier.player();
+        if (player == null) {
+            return node.getDefaultResolver().resolve(supplier, null, context);
+        }
+
         User user = plugin.getUserManager().getIfLoaded(player.getUUID());
         if (user != null) {
             QueryOptions queryOptions = plugin.getContextManager().getQueryOptions(player);
@@ -85,8 +91,7 @@ public class NeoForgePermissionHandler implements IPermissionHandler {
                 return value;
             }
         }
-
-        return node.getDefaultResolver().resolve(player, player.getUUID(), context);
+        return node.getDefaultResolver().resolve(supplier, player.getUUID(), context);
     }
 
     @Override
