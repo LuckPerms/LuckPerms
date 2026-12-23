@@ -32,7 +32,7 @@ configurations {
 dependencies {
     // https://modmuss50.me/fabric.html
     minecraft 'com.mojang:minecraft:26.4.1'
-    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc:fabric-loader:0.18.4'
 
     Set<String> apiModules = [
             'fabric-api-base',

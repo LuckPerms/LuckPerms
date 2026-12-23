@@ -78,19 +78,20 @@ public class NeoForgePermissionHandler implements IPermissionHandler {
 
     @Override
     public <T> T getPermission(PermissionSetSupplier supplier, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
-        if (supplier instanceof ServerPlayer player) {
-            User user = plugin.getUserManager().getIfLoaded(player.getUUID());
-            if (user != null) {
-                QueryOptions queryOptions = plugin.getContextManager().getQueryOptions(player);
-                T value = getPermissionValue(user, queryOptions, node, context);
-                if (value != null) {
-                    return value;
-                }
-            }
-            return node.getDefaultResolver().resolve(supplier, player.getUUID(), context);
+        ServerPlayer player = supplier.player();
+        if (player == null) {
+            return node.getDefaultResolver().resolve(supplier, null, context);
         }
 
-        return node.getDefaultResolver().resolve(supplier, null, context);
+        User user = plugin.getUserManager().getIfLoaded(player.getUUID());
+        if (user != null) {
+            QueryOptions queryOptions = plugin.getContextManager().getQueryOptions(player);
+            T value = getPermissionValue(user, queryOptions, node, context);
+            if (value != null) {
+                return value;
+            }
+        }
+        return node.getDefaultResolver().resolve(supplier, player.getUUID(), context);
     }
 
     @Override
