@@ -28,7 +28,6 @@ package me.lucko.luckperms.nukkit;
 import cn.nukkit.Player;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.command.ConsoleCommandSender;
-import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.sender.Sender;
 import me.lucko.luckperms.common.sender.SenderFactory;
 import net.kyori.adventure.text.Component;
@@ -66,7 +65,7 @@ public class NukkitSenderFactory extends SenderFactory<LPNukkitPlugin, CommandSe
         if (sender instanceof Player) {
             locale = ((Player) sender).getLocale();
         }
-        Component rendered = TranslationManager.render(message, locale);
+        Component rendered = renderMessage(message, locale);
         sender.sendMessage(LegacyComponentSerializer.legacySection().serialize(rendered));
     }
 

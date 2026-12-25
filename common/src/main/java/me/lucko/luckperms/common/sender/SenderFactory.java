@@ -25,10 +25,14 @@
 
 package me.lucko.luckperms.common.sender;
 
+import me.lucko.luckperms.common.config.ConfigKeys;
+import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.plugin.LuckPermsPlugin;
 import net.kyori.adventure.text.Component;
 import net.luckperms.api.util.Tristate;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -54,6 +58,11 @@ public abstract class SenderFactory<P extends LuckPermsPlugin, T> implements Aut
     protected abstract String getName(T sender);
 
     protected abstract void sendMessage(T sender, Component message);
+
+    protected final Component renderMessage(Component message, @Nullable Locale clientLocale) {
+        Locale fixedLocale = this.plugin.getConfiguration().get(ConfigKeys.MESSAGE_LOCALE);
+        return TranslationManager.render(message, TranslationManager.resolveLocale(clientLocale, fixedLocale));
+    }
 
     protected abstract Tristate getPermissionValue(T sender, String node);
 

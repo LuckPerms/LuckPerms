@@ -73,7 +73,7 @@ public class HytaleSenderFactory extends SenderFactory<LPHytalePlugin, CommandSe
             locale = TranslationManager.parseLocale(playerRef.getLanguage());
         }
 
-        Component rendered = TranslationManager.render(message, locale);
+        Component rendered = renderMessage(message, locale);
         sender.sendMessage(toHytaleMessage(rendered));
     }
 
