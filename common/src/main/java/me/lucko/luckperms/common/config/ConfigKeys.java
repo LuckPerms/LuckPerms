@@ -706,6 +706,11 @@ public final class ConfigKeys {
     public static final ConfigKey<Boolean> REDIS_SSL = notReloadable(booleanKey("redis.ssl", false));
 
     /**
+     * The interval in milliseconds at which to send PING keepalives on the redis pubsub connection, or 0 to disable
+     */
+    public static final ConfigKey<Integer> REDIS_KEEPALIVE_INTERVAL = notReloadable(key(c -> c.getInteger("redis.keepalive-interval", 0)));
+
+    /**
      * If redis sentinel is enabled
      */
     public static final ConfigKey<Boolean> REDIS_SENTINEL_ENABLED = notReloadable(booleanKey("redis.sentinel.enabled", false));

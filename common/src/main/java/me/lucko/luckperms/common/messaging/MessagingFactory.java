@@ -210,6 +210,7 @@ public class MessagingFactory<P extends LuckPermsPlugin> {
                 username = null;
             }
             boolean ssl = config.get(ConfigKeys.REDIS_SSL);
+            int keepaliveInterval = config.get(ConfigKeys.REDIS_KEEPALIVE_INTERVAL);
 
             boolean sentinelEnabled = config.get(ConfigKeys.REDIS_SENTINEL_ENABLED);
             if (sentinelEnabled) {
@@ -224,17 +225,17 @@ public class MessagingFactory<P extends LuckPermsPlugin> {
                 if (sentinelPassword.isEmpty()) {
                     sentinelPassword = null;
                 }
-                redis.init(masterName, sentinelAddresses, username, password, ssl, sentinelUsername, sentinelPassword);
+                redis.init(masterName, sentinelAddresses, username, password, ssl, sentinelUsername, sentinelPassword, keepaliveInterval);
             } else if (!addresses.isEmpty()) {
                 // redis cluster
                 addresses = new ArrayList<>(addresses);
                 if (address != null) {
                     addresses.add(address);
                 }
-                redis.init(addresses, username, password, ssl);
+                redis.init(addresses, username, password, ssl, keepaliveInterval);
             } else {
                 // redis pool
-                redis.init(address, username, password, ssl);
+                redis.init(address, username, password, ssl, keepaliveInterval);
             }
 
             return redis;
