@@ -45,6 +45,10 @@ public final class CraftBukkitImplementation {
         }
     }
 
+    public static String nms(String className) {
+        return "net.minecraft.server" + SERVER_PACKAGE_VERSION + className;
+    }
+
     public static String obc(String className) {
         return "org.bukkit.craftbukkit" + SERVER_PACKAGE_VERSION + className;
     }
