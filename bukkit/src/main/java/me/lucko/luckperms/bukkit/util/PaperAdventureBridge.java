@@ -26,8 +26,8 @@
 package me.lucko.luckperms.bukkit.util;
 
 import com.google.gson.JsonElement;
+import net.kyori.adventure.platform.bukkit.BukkitComponentSerializer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.command.CommandSender;
 
 import java.lang.reflect.Method;
@@ -65,7 +65,7 @@ public final class PaperAdventureBridge {
     }
 
     public Object toPlatformComponent(Component component) {
-        JsonElement json = GsonComponentSerializer.gson().serializeToTree(component);
+        JsonElement json = BukkitComponentSerializer.gson().serializeToTree(component);
         try {
             return this.serializerDeserialize.invoke(this.serializerInstance, json);
         } catch (ReflectiveOperationException e) {
