@@ -31,7 +31,9 @@ import com.google.common.collect.ImmutableSet;
 import me.lucko.luckperms.common.context.ImmutableContextSetImpl;
 import me.lucko.luckperms.common.model.nodemap.NodeMapMutable;
 import me.lucko.luckperms.common.node.factory.NodeBuilders;
+import me.lucko.luckperms.common.node.types.Permission;
 import me.lucko.luckperms.common.query.QueryOptionsBuilderImpl;
+import me.lucko.luckperms.common.storage.implementation.sql.SqlRowId;
 import me.lucko.luckperms.common.util.Difference;
 import net.luckperms.api.context.ContextSatisfyMode;
 import net.luckperms.api.context.ImmutableContextSet;
@@ -56,10 +58,12 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -100,16 +104,24 @@ public class NodeMapTest {
     @Test
     public void testInheritanceOrigin() {
         NodeMapMutable map = new NodeMapMutable(this.mockHolder, DataType.NORMAL);
-        Node node = makeNode("test");
+        Node node = Permission.builder().permission("test").withMetadata(SqlRowId.KEY, new SqlRowId(1)).build();
 
         map.add(node);
 
+        // original node unchanged
+        assertEquals(Optional.empty(), node.getMetadata(InheritanceOriginMetadata.KEY));
+
         List<Node> nodes = map.asList();
         assertEquals(ImmutableList.of(node), map.asList());
+        Node nodeInMap = nodes.get(0);
 
-        InheritanceOriginMetadata origin = nodes.get(0).metadata(InheritanceOriginMetadata.KEY);
+        // check added inheritance origin
+        InheritanceOriginMetadata origin = nodeInMap.metadata(InheritanceOriginMetadata.KEY);
         assertEquals(ORIGIN, origin.getOrigin());
         assertEquals(DataType.NORMAL, origin.getDataType());
+
+        // existing metadata is retained
+        assertEquals(Optional.of(new SqlRowId(1)), nodeInMap.getMetadata(SqlRowId.KEY));
     }
 
     @ParameterizedTest

@@ -29,6 +29,7 @@ import me.lucko.luckperms.common.config.ConfigKeys;
 import me.lucko.luckperms.common.context.comparator.ContextSetComparator;
 import me.lucko.luckperms.common.model.InheritanceOrigin;
 import me.lucko.luckperms.common.model.PermissionHolder;
+import me.lucko.luckperms.common.node.AbstractNode;
 import me.lucko.luckperms.common.node.comparator.NodeComparator;
 import me.lucko.luckperms.common.util.Difference;
 import me.lucko.luckperms.common.util.Difference.ChangeType;
@@ -116,7 +117,10 @@ public class NodeMapMutable extends NodeMapBase {
             return node;
         }
 
-        return node.toBuilder().withMetadata(InheritanceOriginMetadata.KEY, this.inheritanceOrigin).build();
+        AbstractNode<?, ?> copy = (AbstractNode<?, ?>) node.toBuilder().build();
+        copy.hackilyPutAllMetadataFromOtherNode(node);
+        copy.hackilyPutMetadata(InheritanceOriginMetadata.KEY, this.inheritanceOrigin);
+        return copy;
     }
 
     @Override

@@ -26,7 +26,6 @@
 package me.lucko.luckperms.common.node;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
 import me.lucko.luckperms.common.node.utils.ShorthandParser;
 import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.node.Node;
@@ -42,6 +41,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,7 +60,8 @@ public abstract class AbstractNode<N extends ScopedNode<N, B>, B extends NodeBui
     protected final boolean value;
     protected final long expireAt; // 0L for no expiry
     protected final ImmutableContextSet contexts;
-    protected final Map<NodeMetadataKey<?>, Object> metadata;
+
+    private final Map<NodeMetadataKey<?>, Object> metadata;
 
     private final List<String> resolvedShorthand;
 
@@ -71,7 +73,8 @@ public abstract class AbstractNode<N extends ScopedNode<N, B>, B extends NodeBui
         this.value = value;
         this.expireAt = expireAt;
         this.contexts = contexts;
-        this.metadata = ImmutableMap.copyOf(metadata);
+
+        this.metadata = Collections.synchronizedMap(new HashMap<>(metadata));
 
         this.resolvedShorthand = this instanceof PermissionNode
                 ? ImmutableList.copyOf(ShorthandParser.expandShorthandSafely(this.key))
@@ -95,9 +98,9 @@ public abstract class AbstractNode<N extends ScopedNode<N, B>, B extends NodeBui
         return this.contexts;
     }
 
+    @SuppressWarnings("unchecked")
     @Override
-    public <T> Optional<T> getMetadata(@NonNull NodeMetadataKey<T> key) {
-        //noinspection unchecked
+    public <T> @NonNull Optional<T> getMetadata(@NonNull NodeMetadataKey<T> key) {
         T value = (T) this.metadata.get(key);
         return Optional.ofNullable(value);
     }
@@ -131,6 +134,24 @@ public abstract class AbstractNode<N extends ScopedNode<N, B>, B extends NodeBui
     @Override
     public @NonNull Collection<String> resolveShorthand() {
         return this.resolvedShorthand;
+    }
+
+    // aware that these are mutable operations on an otherwise immutable node, but:
+    // 1. metadata is not considered when evaluating equality, so this won't break any equals/hashcode contracts
+    // 2. metadata is not retained when a node is copied using toBuilder(), so this won't break any expectations of immutability when copying nodes
+    // 3. this method is not exposed to the API & is only used internally
+
+    public void hackilyPutMetadata(@NonNull NodeMetadataKey<?> key, @Nullable Object value) {
+        if (value == null) {
+            this.metadata.remove(key);
+        } else {
+            this.metadata.put(key, value);
+        }
+    }
+
+    public void hackilyPutAllMetadataFromOtherNode(Node node) {
+        AbstractNode<?, ?> otherNode = (AbstractNode<?, ?>) node;
+        this.metadata.putAll(otherNode.metadata);
     }
 
     @Override
