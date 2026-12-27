@@ -96,11 +96,8 @@ public class TranslationManager {
     }
 
     public void reload() {
-        // remove any previous registry
-        if (this.registry != null) {
-            GlobalTranslator.translator().removeSource(this.registry);
-            this.installed.clear();
-        }
+        TranslationRegistry previous = this.registry;
+        this.installed.clear();
 
         // create a translation registry
         this.registry = TranslationRegistry.create(Key.key("luckperms", "main"));
@@ -110,6 +107,11 @@ public class TranslationManager {
         loadFromFileSystem(this.customTranslationsDirectory, false);
         loadFromFileSystem(this.repositoryTranslationsDirectory, true);
         loadFromResourceBundle();
+
+        // remove any previous registry - only now, so messages sent during the (slow) loading are still translated
+        if (previous != null) {
+            GlobalTranslator.translator().removeSource(previous);
+        }
 
         // register it to the global source, so our translations can be picked up by adventure-platform
         GlobalTranslator.translator().addSource(this.registry);
