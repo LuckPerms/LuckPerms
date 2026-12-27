@@ -47,6 +47,7 @@ import net.luckperms.api.model.data.TemporaryNodeMergeStrategy;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.NodeEqualityPredicate;
 import net.luckperms.api.node.NodeType;
+import net.luckperms.api.node.metadata.NodeMetadataKey;
 import net.luckperms.api.node.types.InheritanceNode;
 import net.luckperms.api.node.types.WeightNode;
 import net.luckperms.api.query.Flag;
@@ -216,9 +217,13 @@ public abstract class PermissionHolder {
     }
 
     public void loadNodesFromStorage(Iterable<? extends Node> set) {
+        loadNodesFromStorage(set, null);
+    }
+
+    public <T> void loadNodesFromStorage(Iterable<? extends Node> set, @Nullable NodeMetadataKey<T> parentMetadata) {
         // TODO: should we attempt to "replay" existing changes on top of the new data?
         normalData().discardChanges();
-        normalData().bypass().setContent(set);
+        ((NodeMapMutable) normalData().bypass()).setContent(set, parentMetadata);
         invalidateCache();
     }
 

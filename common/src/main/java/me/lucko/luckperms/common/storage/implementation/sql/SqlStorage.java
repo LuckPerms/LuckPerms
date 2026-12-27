@@ -396,7 +396,7 @@ public class SqlStorage implements StorageImplementation {
             user.setUsername(playerData.username, true);
         }
 
-        user.loadNodesFromStorage(nodes);
+        user.loadNodesFromStorage(nodes, SqlRowId.KEY);
         this.plugin.getUserManager().giveDefaultIfNeeded(user);
 
         if (user.auditTemporaryNodes() && saveAfterAudit) {

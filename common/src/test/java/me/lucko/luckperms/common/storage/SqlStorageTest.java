@@ -26,29 +26,86 @@
 package me.lucko.luckperms.common.storage;
 
 import me.lucko.luckperms.common.actionlog.LoggedAction;
+import me.lucko.luckperms.common.context.ImmutableContextSetImpl;
+import me.lucko.luckperms.common.model.Track;
+import me.lucko.luckperms.common.model.User;
+import me.lucko.luckperms.common.model.manager.group.StandardGroupManager;
+import me.lucko.luckperms.common.model.manager.user.StandardUserManager;
+import me.lucko.luckperms.common.node.types.Inheritance;
 import me.lucko.luckperms.common.plugin.LuckPermsPlugin;
 import me.lucko.luckperms.common.storage.implementation.StorageImplementation;
+import me.lucko.luckperms.common.storage.implementation.sql.SqlRowId;
 import me.lucko.luckperms.common.storage.implementation.sql.SqlStorage;
 import me.lucko.luckperms.common.storage.implementation.sql.StatementProcessor;
 import me.lucko.luckperms.common.storage.implementation.sql.connection.ConnectionFactory;
 import me.lucko.luckperms.common.storage.implementation.sql.connection.file.H2ConnectionFactory;
 import me.lucko.luckperms.common.storage.implementation.sql.connection.file.NonClosableConnection;
+import me.lucko.luckperms.common.util.Predicates;
 import net.luckperms.api.actionlog.Action;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 
 public class SqlStorageTest extends AbstractStorageTest {
 
     @Override
     protected StorageImplementation makeStorage(LuckPermsPlugin plugin) throws Exception {
         return new SqlStorage(plugin, new TestH2ConnectionFactory(), "luckperms_");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void testConsecutiveTrackChanges(boolean promote) throws Exception {
+        StandardGroupManager groups = new StandardGroupManager(this.plugin);
+        doReturn(groups).when(this.plugin).getGroupManager();
+        doReturn(new StandardUserManager(this.plugin)).when(this.plugin).getUserManager();
+
+        Track track = new Track("test", this.plugin);
+        track.setGroups(List.of("a", "b", "c"));
+        track.getGroups().forEach(groups::getOrMake);
+
+        UUID id = UUID.randomUUID();
+        User initial = new User(id, this.plugin);
+        initial.normalData().add(Inheritance.builder(promote ? "a" : "c").build());
+        this.storage.saveUser(initial);
+
+        User user = this.storage.loadUser(id, "test");
+        for (String expected : List.of("b", promote ? "c" : "a")) {
+            if (promote) {
+                track.promote(user, ImmutableContextSetImpl.EMPTY, Predicates.alwaysTrue(), null, false);
+            } else {
+                track.demote(user, ImmutableContextSetImpl.EMPTY, Predicates.alwaysTrue(), null, false);
+            }
+            this.storage.saveUser(user);
+            assertSame(user, this.storage.loadUser(id, "test"));
+            assertEquals(Set.of(Inheritance.builder(expected).build()), user.normalData().asSet());
+            try (Connection c = ((SqlStorage) this.storage).getConnectionFactory().getConnection();
+                 Statement statement = c.createStatement();
+                 ResultSet rows = statement.executeQuery("SELECT id FROM luckperms_user_permissions")) {
+                assertTrue(rows.next());
+                SqlRowId rowId = new SqlRowId(rows.getLong("id"));
+                assertFalse(rows.next());
+                assertEquals(rowId, user.normalData().asList().get(0).getMetadata(SqlRowId.KEY).orElseThrow());
+                assertEquals(rowId, user.normalData().inheritanceAsList().get(0).getMetadata(SqlRowId.KEY).orElseThrow());
+            }
+        }
     }
 
     @Test

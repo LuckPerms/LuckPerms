@@ -38,10 +38,15 @@ import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.model.data.DataType;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.NodeEqualityPredicate;
+import net.luckperms.api.node.metadata.NodeMetadataKey;
 import net.luckperms.api.node.metadata.types.InheritanceOriginMetadata;
 import net.luckperms.api.node.types.InheritanceNode;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.SortedSet;
@@ -352,11 +357,32 @@ public class NodeMapMutable extends NodeMapBase {
 
     @Override
     public Difference<Node> setContent(Iterable<? extends Node> set) {
+        return setContent(set, null);
+    }
+
+    public <T> Difference<Node> setContent(Iterable<? extends Node> set, @Nullable NodeMetadataKey<T> parentMetadata) {
         Difference<Node> diff = new Difference<>();
-        diff.recordChanges(ChangeType.ADD, set);
+        Map<Node, T> metadata = parentMetadata == null ? Collections.emptyMap() : new HashMap<>();
+        for (Node node : set) {
+            diff.recordChange(ChangeType.ADD, node);
+            if (parentMetadata != null && node instanceof InheritanceNode && node.getValue()) {
+                node.getMetadata(parentMetadata).ifPresent(value -> metadata.putIfAbsent(node, value));
+            }
+        }
 
         this.lock.lock();
         try {
+            // Equal nodes cancel in the diff, even when their storage metadata has changed.
+            if (parentMetadata != null && !metadata.isEmpty()) {
+                for (InheritanceNode current : inheritanceAsList()) {
+                    T value = metadata.get(current);
+                    if (value != null && !value.equals(current.getMetadata(parentMetadata).orElse(null))) {
+                        InheritanceNode updated = current.toBuilder().withMetadata(parentMetadata, value).build();
+                        replace(this.map, updated);
+                        replace(this.inheritanceMap, updated);
+                    }
+                }
+            }
             for (SortedSet<Node> nodes : this.map.values()) {
                 diff.recordChanges(ChangeType.REMOVE, nodes);
             }
@@ -364,6 +390,14 @@ public class NodeMapMutable extends NodeMapBase {
         } finally {
             this.lock.unlock();
         }
+    }
+
+    // Publish a populated set so readers never see the parent disappear.
+    private static <N extends Node> void replace(SortedMap<ImmutableContextSet, SortedSet<N>> map, N node) {
+        SortedSet<N> copy = new ConcurrentSkipListSet<>(map.get(node.getContexts()));
+        copy.remove(node);
+        copy.add(node);
+        map.put(node.getContexts(), copy);
     }
 
     @Override
