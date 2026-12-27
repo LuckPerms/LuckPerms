@@ -40,6 +40,7 @@ import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.model.data.DataType;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.NodeType;
+import net.luckperms.api.node.metadata.NodeMetadataKey;
 import net.luckperms.api.node.metadata.types.InheritanceOriginMetadata;
 import net.luckperms.api.node.types.InheritanceNode;
 import net.luckperms.api.query.Flag;
@@ -57,13 +58,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
@@ -290,6 +291,34 @@ public class NodeMapTest {
         assertEquals(Set.of(a), diff.getRemoved());
 
         assertEquals(Set.of(b, c), map.asSet());
+    }
+
+    @Test
+    public void testReplaceContent() {
+        NodeMetadataKey<String> metadataKey = NodeMetadataKey.of("test", String.class);
+
+        Node initialA = Permission.builder().permission("a").withMetadata(metadataKey, "a-1").build();
+        Node initialB = Permission.builder().permission("b").withMetadata(metadataKey, "b-1").build();
+        Node replacedB = Permission.builder().permission("b").withMetadata(metadataKey, "b-2").build();
+        Node replacedC = Permission.builder().permission("c").withMetadata(metadataKey, "c-2").build();
+
+        NodeMapMutable map = new NodeMapMutable(this.mockHolder, DataType.NORMAL);
+        map.add(initialA);
+        map.add(initialB);
+
+        map.replaceContent(List.of(replacedB, replacedC));
+
+        LinkedHashSet<Node> nodes = map.asSet();
+        assertEquals(Set.of(replacedB, replacedC), nodes);
+
+        // ensure node metadata is overwritten
+        for (Node node : nodes) {
+            if (node.getKey().equals("b")) {
+                assertEquals("b-2", node.metadata(metadataKey));
+            } else if (node.getKey().equals("c")) {
+                assertEquals("c-2", node.metadata(metadataKey));
+            }
+        }
     }
 
     @ParameterizedTest(name = "s={0} w={1} is={2} iw={3}")

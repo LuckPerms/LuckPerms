@@ -54,15 +54,15 @@ import java.util.stream.Stream;
  */
 public class RecordedNodeMap implements NodeMap {
 
-    private final NodeMap delegate;
+    private final NodeMapMutable delegate;
     private final Lock lock = new ReentrantLock();
     private Difference<Node> changes = new Difference<>();
 
-    public RecordedNodeMap(NodeMap delegate) {
+    public RecordedNodeMap(NodeMapMutable delegate) {
         this.delegate = delegate;
     }
 
-    public NodeMap bypass() {
+    public NodeMapMutable bypass() {
         return this.delegate;
     }
 
@@ -70,6 +70,16 @@ public class RecordedNodeMap implements NodeMap {
         this.lock.lock();
         try {
             this.changes.clear();
+        } finally {
+            this.lock.unlock();
+        }
+    }
+
+    public void discardChangesAndReplaceContent(Iterable<? extends Node> set) {
+        this.lock.lock();
+        try {
+            this.changes.clear();
+            this.delegate.replaceContent(set);
         } finally {
             this.lock.unlock();
         }

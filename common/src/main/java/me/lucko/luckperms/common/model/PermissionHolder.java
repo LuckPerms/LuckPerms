@@ -217,8 +217,7 @@ public abstract class PermissionHolder {
 
     public void loadNodesFromStorage(Iterable<? extends Node> set) {
         // TODO: should we attempt to "replay" existing changes on top of the new data?
-        normalData().discardChanges();
-        normalData().bypass().setContent(set);
+        normalData().discardChangesAndReplaceContent(set);
         invalidateCache();
     }
 

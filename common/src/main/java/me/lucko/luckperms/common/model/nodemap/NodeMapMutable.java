@@ -73,8 +73,8 @@ public class NodeMapMutable extends NodeMapBase {
      *
      * We use our own "multimap"-like implementation here because guava's is not thread safe.
      */
-    private final SortedMap<ImmutableContextSet, SortedSet<Node>> map = createMap();
-    private final SortedMap<ImmutableContextSet, SortedSet<InheritanceNode>> inheritanceMap = createMap();
+    private volatile SortedMap<ImmutableContextSet, SortedSet<Node>> map = createMap();
+    private volatile SortedMap<ImmutableContextSet, SortedSet<InheritanceNode>> inheritanceMap = createMap();
 
     /**
      * This lock is used whilst performing writes, but *not* reads.
@@ -113,7 +113,7 @@ public class NodeMapMutable extends NodeMapBase {
 
     private Node addInheritanceOrigin(Node node) {
         Optional<InheritanceOriginMetadata> existing = node.getMetadata(InheritanceOriginMetadata.KEY);
-        if (existing.isPresent() && existing.get().equals(this.inheritanceOrigin)) {
+        if (existing.isPresent() && existing.get() == this.inheritanceOrigin) {
             return node;
         }
 
@@ -365,6 +365,32 @@ public class NodeMapMutable extends NodeMapBase {
                 diff.recordChanges(ChangeType.REMOVE, nodes);
             }
             return applyChanges(diff);
+        } finally {
+            this.lock.unlock();
+        }
+    }
+
+    public void replaceContent(Iterable<? extends Node> iterable) {
+        SortedMap<ImmutableContextSet, SortedSet<Node>> map = createMap();
+        SortedMap<ImmutableContextSet, SortedSet<InheritanceNode>> inheritanceMap = createMap();
+
+        for (Node nodeWithoutInheritanceOrigin : iterable) {
+            Node node = addInheritanceOrigin(nodeWithoutInheritanceOrigin);
+            ImmutableContextSet context = node.getContexts();
+
+            SortedSet<Node> nodes = map.computeIfAbsent(context, VALUE_SET_SUPPLIER);
+            nodes.add(node);
+
+            if (node instanceof InheritanceNode && node.getValue()) {
+                SortedSet<InheritanceNode> inhNodes = inheritanceMap.computeIfAbsent(context, INHERITANCE_VALUE_SET_SUPPLIER);
+                inhNodes.add((InheritanceNode) node);
+            }
+        }
+
+        this.lock.lock();
+        try {
+            this.map = map;
+            this.inheritanceMap = inheritanceMap;
         } finally {
             this.lock.unlock();
         }
