@@ -82,7 +82,7 @@ public class Suffix extends AbstractNode<SuffixNode, SuffixNode.Builder> impleme
 
     @Override
     public @NonNull Builder toBuilder() {
-        return new Builder(this.suffix, this.priority, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.suffix, this.priority, this.value, this.expireAt, this.contexts);
     }
 
     public static @Nullable Builder parse(String key) {
@@ -117,8 +117,8 @@ public class Suffix extends AbstractNode<SuffixNode, SuffixNode.Builder> impleme
             this.priority = null;
         }
 
-        public Builder(String suffix, int priority, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(String suffix, int priority, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.suffix = suffix;
             this.priority = priority;
         }

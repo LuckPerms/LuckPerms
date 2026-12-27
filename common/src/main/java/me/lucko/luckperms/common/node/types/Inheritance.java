@@ -69,7 +69,7 @@ public class Inheritance extends AbstractNode<InheritanceNode, InheritanceNode.B
 
     @Override
     public @NonNull Builder toBuilder() {
-        return new Builder(this.groupName, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.groupName, this.value, this.expireAt, this.contexts);
     }
 
     public static @Nullable Builder parse(String key) {
@@ -89,8 +89,8 @@ public class Inheritance extends AbstractNode<InheritanceNode, InheritanceNode.B
             this.groupName = null;
         }
 
-        public Builder(String groupName, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(String groupName, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.groupName = groupName;
         }
 

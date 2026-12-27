@@ -80,7 +80,8 @@ import java.util.stream.Stream;
  * added during construction using {@link NodeBuilder#withMetadata(NodeMetadataKey, Object)}, and
  * queried using {@link #metadata(NodeMetadataKey)} and {@link #getMetadata(NodeMetadataKey)}.
  * Such metadata is never considered when evaluating {@link #equals(Object)} or
- * {@link #equals(Node, NodeEqualityPredicate)} (any form of equality check).</p>
+ * {@link #equals(Node, NodeEqualityPredicate)} (any form of equality check),
+ * and is not retained when a node is copied using {@link #toBuilder()}.</p>
  *
  * <p>There are a number of node types, all of which extend from this class:</p>
  * <p></p>
@@ -241,6 +242,8 @@ public interface Node {
     /**
      * Gets a {@link NodeBuilder}, with the attributes of this node already
      * applied.
+     *
+     * <p>Node metadata is not retained and is effectively reset in the new builder.</p>
      *
      * @return an editable, builder form of this node
      */

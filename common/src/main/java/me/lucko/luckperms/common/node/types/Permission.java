@@ -68,7 +68,7 @@ public class Permission extends AbstractNode<PermissionNode, PermissionNode.Buil
 
     @Override
     public PermissionNode.@NonNull Builder toBuilder() {
-        return new Builder(this.key, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.key, this.value, this.expireAt, this.contexts);
     }
 
     public static final class Builder extends AbstractNodeBuilder<PermissionNode, PermissionNode.Builder> implements PermissionNode.Builder {
@@ -78,8 +78,8 @@ public class Permission extends AbstractNode<PermissionNode, PermissionNode.Buil
             this.permission = null;
         }
 
-        public Builder(String permission, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(String permission, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.permission = permission;
         }
 

@@ -67,7 +67,7 @@ public class DisplayName extends AbstractNode<DisplayNameNode, DisplayNameNode.B
 
     @Override
     public @NonNull Builder toBuilder() {
-        return new Builder(this.displayName, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.displayName, this.value, this.expireAt, this.contexts);
     }
 
     public static @Nullable Builder parse(String key) {
@@ -86,8 +86,8 @@ public class DisplayName extends AbstractNode<DisplayNameNode, DisplayNameNode.B
             this.displayName = null;
         }
 
-        public Builder(String displayName, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(String displayName, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.displayName = displayName;
         }
 

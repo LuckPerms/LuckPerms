@@ -82,7 +82,7 @@ public class Prefix extends AbstractNode<PrefixNode, PrefixNode.Builder> impleme
 
     @Override
     public @NonNull Builder toBuilder() {
-        return new Builder(this.prefix, this.priority, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.prefix, this.priority, this.value, this.expireAt, this.contexts);
     }
 
     public static @Nullable Builder parse(String key) {
@@ -116,8 +116,8 @@ public class Prefix extends AbstractNode<PrefixNode, PrefixNode.Builder> impleme
             this.priority = null;
         }
 
-        public Builder(String prefix, int priority, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(String prefix, int priority, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.prefix = prefix;
             this.priority = priority;
         }

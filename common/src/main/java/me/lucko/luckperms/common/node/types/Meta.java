@@ -76,7 +76,7 @@ public class Meta extends AbstractNode<MetaNode, MetaNode.Builder> implements Me
 
     @Override
     public @NonNull Builder toBuilder() {
-        return new Builder(this.metaKey, this.metaValue, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.metaKey, this.metaValue, this.value, this.expireAt, this.contexts);
     }
 
     public static @Nullable Builder parse(String key) {
@@ -106,8 +106,8 @@ public class Meta extends AbstractNode<MetaNode, MetaNode.Builder> implements Me
             this.metaValue = null;
         }
 
-        public Builder(String metaKey, String metaValue, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(String metaKey, String metaValue, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.metaKey = metaKey;
             this.metaValue = metaValue;
         }

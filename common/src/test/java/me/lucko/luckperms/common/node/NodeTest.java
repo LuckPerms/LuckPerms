@@ -32,6 +32,7 @@ import me.lucko.luckperms.common.node.types.Prefix;
 import me.lucko.luckperms.common.node.types.Suffix;
 import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.node.Node;
+import net.luckperms.api.node.ScopedNode;
 import net.luckperms.api.node.metadata.NodeMetadataKey;
 import org.junit.jupiter.api.Test;
 
@@ -147,6 +148,21 @@ public class NodeTest {
         assertEquals(Optional.empty(), node.getMetadata(key4));
         assertThrows(IllegalStateException.class, () -> node.metadata(key1));
         assertThrows(IllegalStateException.class, () -> node.metadata(key4));
+    }
+
+    @Test
+    public void testBuilderDiscardsMetadata() {
+        NodeMetadataKey<String> metadataKey = NodeMetadataKey.of("test", String.class);
+
+        Node node = Permission.builder()
+                .permission("hello.world")
+                .withMetadata(metadataKey, "value")
+                .build();
+
+        Node copiedNode = node.toBuilder().build();
+
+        assertEquals(Optional.of("value"), node.getMetadata(metadataKey));
+        assertEquals(Optional.empty(), copiedNode.getMetadata(metadataKey));
     }
 
 }

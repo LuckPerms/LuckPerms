@@ -78,7 +78,7 @@ public class RegexPermission extends AbstractNode<RegexPermissionNode, RegexPerm
 
     @Override
     public @NonNull Builder toBuilder() {
-        return new Builder(this.pattern, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.pattern, this.value, this.expireAt, this.contexts);
     }
 
     public static @Nullable Builder parse(String key) {
@@ -97,8 +97,8 @@ public class RegexPermission extends AbstractNode<RegexPermissionNode, RegexPerm
             this.pattern = null;
         }
 
-        public Builder(String pattern, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(String pattern, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.pattern = pattern;
         }
 

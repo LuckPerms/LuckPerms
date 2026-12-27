@@ -66,7 +66,7 @@ public class Weight extends AbstractNode<WeightNode, WeightNode.Builder> impleme
 
     @Override
     public @NonNull Builder toBuilder() {
-        return new Builder(this.weight, this.value, this.expireAt, this.contexts, this.metadata);
+        return new Builder(this.weight, this.value, this.expireAt, this.contexts);
     }
 
     public static @Nullable Builder parse(String key) {
@@ -90,8 +90,8 @@ public class Weight extends AbstractNode<WeightNode, WeightNode.Builder> impleme
             this.weight = null;
         }
 
-        public Builder(int weight, boolean value, long expireAt, ImmutableContextSet context, Map<NodeMetadataKey<?>, Object> metadata) {
-            super(value, expireAt, context, metadata);
+        public Builder(int weight, boolean value, long expireAt, ImmutableContextSet context) {
+            super(value, expireAt, context);
             this.weight = weight;
         }
 
