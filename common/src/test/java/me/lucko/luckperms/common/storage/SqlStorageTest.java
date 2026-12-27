@@ -40,11 +40,10 @@ import me.lucko.luckperms.common.storage.implementation.sql.StatementProcessor;
 import me.lucko.luckperms.common.storage.implementation.sql.connection.ConnectionFactory;
 import me.lucko.luckperms.common.storage.implementation.sql.connection.file.H2ConnectionFactory;
 import me.lucko.luckperms.common.storage.implementation.sql.connection.file.NonClosableConnection;
-import me.lucko.luckperms.common.util.Predicates;
 import net.luckperms.api.actionlog.Action;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -71,8 +70,8 @@ public class SqlStorageTest extends AbstractStorageTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    public void testConsecutiveTrackChanges(boolean promote) throws Exception {
+    @CsvSource({"true, true", "false, true", "true, false", "false, false"})
+    public void testConsecutiveTrackChanges(boolean promote, boolean reload) throws Exception {
         StandardGroupManager groups = new StandardGroupManager(this.plugin);
         doReturn(groups).when(this.plugin).getGroupManager();
         doReturn(new StandardUserManager(this.plugin)).when(this.plugin).getUserManager();
@@ -89,12 +88,14 @@ public class SqlStorageTest extends AbstractStorageTest {
         User user = this.storage.loadUser(id, "test");
         for (String expected : List.of("b", promote ? "c" : "a")) {
             if (promote) {
-                track.promote(user, ImmutableContextSetImpl.EMPTY, Predicates.alwaysTrue(), null, false);
+                track.getApiProxy().promote(user.getApiProxy(), ImmutableContextSetImpl.EMPTY);
             } else {
-                track.demote(user, ImmutableContextSetImpl.EMPTY, Predicates.alwaysTrue(), null, false);
+                track.getApiProxy().demote(user.getApiProxy(), ImmutableContextSetImpl.EMPTY);
             }
             this.storage.saveUser(user);
-            assertSame(user, this.storage.loadUser(id, "test"));
+            if (reload) {
+                assertSame(user, this.storage.loadUser(id, "test"));
+            }
             assertEquals(Set.of(Inheritance.builder(expected).build()), user.normalData().asSet());
             try (Connection c = ((SqlStorage) this.storage).getConnectionFactory().getConnection();
                  Statement statement = c.createStatement();

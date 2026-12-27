@@ -31,9 +31,19 @@ public final class SqlRowId {
     public static final NodeMetadataKey<SqlRowId> KEY = NodeMetadataKey.of("sqlrowid", SqlRowId.class);
 
     private final long rowId;
+    private final boolean matchProperties;
 
     public SqlRowId(long rowId) {
+        this(rowId, false);
+    }
+
+    SqlRowId(long rowId, boolean matchProperties) {
         this.rowId = rowId;
+        this.matchProperties = matchProperties;
+    }
+
+    boolean requiresPropertyMatch() {
+        return this.matchProperties;
     }
 
     public long getRowId() {

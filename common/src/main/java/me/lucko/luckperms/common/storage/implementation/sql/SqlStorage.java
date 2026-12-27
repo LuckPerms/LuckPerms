@@ -42,6 +42,7 @@ import me.lucko.luckperms.common.model.Group;
 import me.lucko.luckperms.common.model.Track;
 import me.lucko.luckperms.common.model.User;
 import me.lucko.luckperms.common.model.manager.group.GroupManager;
+import me.lucko.luckperms.common.model.nodemap.NodeMapMutable;
 import me.lucko.luckperms.common.node.factory.NodeBuilders;
 import me.lucko.luckperms.common.node.matcher.ConstraintNodeMatcher;
 import me.lucko.luckperms.common.plugin.LuckPermsPlugin;
@@ -58,6 +59,7 @@ import net.luckperms.api.context.DefaultContextKeys;
 import net.luckperms.api.context.MutableContextSet;
 import net.luckperms.api.model.PlayerSaveResult;
 import net.luckperms.api.node.Node;
+import net.luckperms.api.node.types.InheritanceNode;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -437,7 +439,7 @@ public class SqlStorage implements StorageImplementation {
         }
 
         try (Connection c = this.connectionFactory.getConnection()) {
-            updateUserPermissions(c, user.getUniqueId(), changes.getAdded(), changes.getRemoved());
+            updateUserPermissions(c, user, changes.getAdded(), changes.getRemoved());
             insertPlayerData(c, user.getUniqueId(), new SqlPlayerData(
                     user.getPrimaryGroup().getStoredValue().orElse(GroupManager.DEFAULT_GROUP_NAME),
                     user.getUsername().orElse("null").toLowerCase(Locale.ROOT)
@@ -851,8 +853,41 @@ public class SqlStorage implements StorageImplementation {
         ps.setString(7, GsonProvider.normal().toJson(ContextSetJsonSerializer.serialize(contexts)));
     }
 
-    private void updateUserPermissions(Connection c, UUID user, Set<Node> add, Set<Node> delete) throws SQLException {
-        updatePermissions(c, user.toString(), add, delete, USER_PERMISSIONS_DELETE_SPECIFIC, USER_PERMISSIONS_DELETE_SPECIFIC_PROPS, USER_PERMISSIONS_INSERT);
+    private void updateUserPermissions(Connection c, User user, Set<Node> add, Set<Node> delete) throws SQLException {
+        String uuid = user.getUniqueId().toString();
+        Set<InheritanceNode> parents = user.normalData().inheritanceAsSet();
+        parents.retainAll(add);
+        add.removeAll(parents);
+        updatePermissions(c, uuid, add, delete, USER_PERMISSIONS_DELETE_SPECIFIC, USER_PERMISSIONS_DELETE_SPECIFIC_PROPS, USER_PERMISSIONS_INSERT);
+        if (parents.isEmpty()) {
+            return;
+        }
+
+        // A batch does not reliably return one key per insert on every driver.
+        String sql = this.statementProcessor.process(USER_PERMISSIONS_INSERT);
+        boolean sqlite = getImplementationName().equals("SQLite");
+        NodeMapMutable data = (NodeMapMutable) user.normalData().bypass();
+        try (PreparedStatement ps = sqlite
+                ? c.prepareStatement(sql + " RETURNING id")
+                : c.prepareStatement(sql, new String[]{"id"})) {
+            for (InheritanceNode parent : parents) {
+                ps.setString(1, uuid);
+                writeNode(parent, ps);
+                if (!sqlite) {
+                    ps.executeUpdate();
+                }
+                try (ResultSet keys = sqlite ? ps.executeQuery() : ps.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        throw new SQLException("Missing generated user permission ID");
+                    }
+                    long id = keys.getLong(1);
+                    if (keys.wasNull() || keys.next()) {
+                        throw new SQLException("Invalid generated user permission ID");
+                    }
+                    data.updateParentMetadata(parent, SqlRowId.KEY, new SqlRowId(id, sqlite));
+                }
+            }
+        }
     }
 
     private void updateGroupPermissions(Connection c, String group, Set<Node> add, Set<Node> delete) throws SQLException {
@@ -863,11 +898,13 @@ public class SqlStorage implements StorageImplementation {
         if (!delete.isEmpty()) {
             List<Long> deleteRows = new ArrayList<>(delete.size());
             List<Node> deleteNodes = new ArrayList<>(delete.size());
+            boolean checkId = false;
             for (Node node : delete) {
                 SqlRowId rowId = node.getMetadata(SqlRowId.KEY).orElse(null);
-                if (rowId != null) {
+                if (rowId != null && !rowId.requiresPropertyMatch()) {
                     deleteRows.add(rowId.getRowId());
                 } else {
+                    checkId |= rowId != null;
                     deleteNodes.add(node);
                 }
             }
@@ -882,10 +919,15 @@ public class SqlStorage implements StorageImplementation {
                 }
             }
             if (!deleteNodes.isEmpty()) {
-                try (PreparedStatement ps = c.prepareStatement(this.statementProcessor.process(deleteQuery))) {
+                // SQLite can reuse an inserted row ID for a different assignment.
+                String query = checkId ? deleteQuery + " AND id=COALESCE(?, id)" : deleteQuery;
+                try (PreparedStatement ps = c.prepareStatement(this.statementProcessor.process(query))) {
                     for (Node node : deleteNodes) {
                         ps.setString(1, holder);
                         writeNode(node, ps);
+                        if (checkId) {
+                            ps.setObject(8, node.getMetadata(SqlRowId.KEY).map(SqlRowId::getRowId).orElse(null));
+                        }
                         ps.addBatch();
                     }
                     ps.executeBatch();

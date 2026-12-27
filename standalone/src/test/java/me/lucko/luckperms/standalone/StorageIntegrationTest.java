@@ -406,6 +406,28 @@ public class StorageIntegrationTest {
         }
 
         @Test
+        public void testSqliteReusedParentId(@TempDir Path tempDir) {
+            TestPluginProvider.use(tempDir, ImmutableMap.of("storage-method", "sqlite"), (app, bootstrap, plugin) -> {
+                UUID id = UUID.randomUUID();
+                User user = new User(id, plugin);
+                Node first = Inheritance.builder("first").build();
+                Node second = Inheritance.builder("second").build();
+                user.normalData().add(TEST_PERMISSION_1);
+                user.normalData().add(first);
+                plugin.getStorage().saveUser(user).join();
+
+                User peer = plugin.getStorage().loadUser(id, "test").join();
+                peer.normalData().remove(first);
+                peer.normalData().add(second);
+                plugin.getStorage().saveUser(peer).join();
+
+                user.normalData().remove(first);
+                plugin.getStorage().saveUser(user).join();
+                assertTrue(plugin.getStorage().loadUser(id, "test").join().normalData().asSet().contains(second));
+            });
+        }
+
+        @Test
         public void testSqlite(@TempDir Path tempDir) {
             TestPluginProvider.use(tempDir, ImmutableMap.of("storage-method", "sqlite"), StorageIntegrationTest::testStorage);
         }

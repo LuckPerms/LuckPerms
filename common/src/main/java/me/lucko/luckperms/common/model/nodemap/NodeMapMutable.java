@@ -377,9 +377,7 @@ public class NodeMapMutable extends NodeMapBase {
                 for (InheritanceNode current : inheritanceAsList()) {
                     T value = metadata.get(current);
                     if (value != null && !value.equals(current.getMetadata(parentMetadata).orElse(null))) {
-                        InheritanceNode updated = current.toBuilder().withMetadata(parentMetadata, value).build();
-                        replace(this.map, updated);
-                        replace(this.inheritanceMap, updated);
+                        replaceParent(current.toBuilder().withMetadata(parentMetadata, value).build());
                     }
                 }
             }
@@ -390,6 +388,23 @@ public class NodeMapMutable extends NodeMapBase {
         } finally {
             this.lock.unlock();
         }
+    }
+
+    public <T> void updateParentMetadata(InheritanceNode parent, NodeMetadataKey<T> key, T value) {
+        this.lock.lock();
+        try {
+            SortedSet<InheritanceNode> parents = this.inheritanceMap.get(parent.getContexts());
+            if (parents != null && parents.stream().anyMatch(node -> node == parent)) {
+                replaceParent(parent.toBuilder().withMetadata(key, value).build());
+            }
+        } finally {
+            this.lock.unlock();
+        }
+    }
+
+    private void replaceParent(InheritanceNode updated) {
+        replace(this.map, updated);
+        replace(this.inheritanceMap, updated);
     }
 
     // Publish a populated set so readers never see the parent disappear.
