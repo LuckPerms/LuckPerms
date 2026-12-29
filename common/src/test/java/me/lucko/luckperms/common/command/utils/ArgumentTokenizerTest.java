@@ -77,6 +77,8 @@ public class ArgumentTokenizerTest {
 
     private static Stream<Arguments> testTabCompleteTokenize() {
         return Stream.of(
+                Arguments.of("hello \"some text ", new String[]{"hello", "some text "}),
+                Arguments.of("hello \"some text\" ", new String[]{"hello", "some text", ""}),
                 Arguments.of("hello world ", new String[]{"hello", "world", ""}),
                 Arguments.of("hello world  ", new String[]{"hello", "world", "", ""})
         );
