@@ -42,6 +42,7 @@ dependencies {
     testImplementation 'org.spongepowered:configurate-hocon:3.7.3'
     testImplementation 'me.lucko.configurate:configurate-toml:3.7'
     testImplementation 'net.luckperms:rest-api-java-client:0.1'
+    testImplementation 'redis.clients:jedis:5.2.0'
 
     api project(':api')
 
