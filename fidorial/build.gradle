@@ -1,0 +1,38 @@
+plugins {
+    alias(libs.plugins.shadow)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
+repositories {
+    maven { url 'https://repo.euphyllia.moe/repository/maven-public/' }
+}
+
+dependencies {
+    implementation project(':common')
+    compileOnly project(':common:loader-utils')
+    compileOnly project(':fidorial:loader')
+
+    compileOnly("fr.fidorial:fidorial-api:${fidorialVersion}") {
+        exclude(group: 'org.geysermc.configurate')
+    }
+}
+
+shadowJar {
+    archiveFileName = 'luckperms-fidorial.jarinjar'
+
+    dependencies {
+        include(dependency('me.lucko.luckperms:.*'))
+    }
+
+    relocate('net.kyori.adventure', 'me.lucko.luckperms.lib.adventure') {
+        // part of the Fidorial permission API
+        exclude 'net.kyori.adventure.util.TriState'
+    }
+}
+
+artifacts {
+    archives shadowJar
+}
