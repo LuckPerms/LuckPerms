@@ -39,6 +39,7 @@ public enum Comparison {
 
     public static final String WILDCARD = "%";
     public static final String WILDCARD_ONE = "_";
+    private static final Pattern REGEX_META = Pattern.compile("[\\\\.\\[\\]{}()*+?^$|]");
 
     private final String symbol;
 
@@ -70,7 +71,7 @@ public enum Comparison {
     }
 
     public static Pattern compilePatternForLikeSyntax(String expression) {
-        expression = expression.replace(".", "\\.");
+        expression = REGEX_META.matcher(expression).replaceAll("\\\\$0");
 
         // convert from SQL LIKE syntax to regex
         expression = expression.replace(WILDCARD_ONE, ".");
