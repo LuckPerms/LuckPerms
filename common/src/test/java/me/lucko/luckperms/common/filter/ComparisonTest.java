@@ -65,6 +65,13 @@ public class ComparisonTest {
             "%bar%, barbaz, true",
             "%bar%, foobarbaz, true",
 
+            "%[VIP]%, prefix [VIP], true",
+            "%[VIP]%, prefix VIP, false",
+            "%*Alex%, user *Alex, true",
+            "a+_, a+b, true",
+            "path\\name, path\\name, true",
+            "foo.bar, fooXbar, false",
+
             "_ar, bar, true",
             "_ar, far, true",
             "_ar, BAR, true",
