@@ -25,7 +25,6 @@
 
 package me.lucko.luckperms.sponge;
 
-import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.sender.Sender;
 import me.lucko.luckperms.common.sender.SenderFactory;
 import me.lucko.luckperms.sponge.service.CompatibilityUtil;
@@ -67,7 +66,7 @@ public class SpongeSenderFactory extends SenderFactory<LPSpongePlugin, Audience>
         if (source instanceof Player) {
             locale = ((Player) source).locale();
         }
-        Component rendered = TranslationManager.render(message, locale);
+        Component rendered = renderMessage(message, locale);
 
         source.sendMessage(rendered);
     }

@@ -34,6 +34,7 @@ import net.luckperms.api.util.Tristate;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 
+import java.util.Locale;
 import java.util.UUID;
 
 public class BungeeSenderFactory extends SenderFactory<LPBungeePlugin, CommandSender> {
@@ -62,7 +63,8 @@ public class BungeeSenderFactory extends SenderFactory<LPBungeePlugin, CommandSe
 
     @Override
     protected void sendMessage(CommandSender sender, Component message) {
-        this.audiences.sender(sender).sendMessage(message);
+        Locale locale = sender instanceof ProxiedPlayer ? ((ProxiedPlayer) sender).getLocale() : null;
+        this.audiences.sender(sender).sendMessage(renderMessage(message, locale));
     }
 
     @Override

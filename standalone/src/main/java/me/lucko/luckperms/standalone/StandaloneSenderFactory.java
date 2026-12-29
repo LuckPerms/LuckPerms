@@ -25,7 +25,6 @@
 
 package me.lucko.luckperms.standalone;
 
-import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.sender.SenderFactory;
 import me.lucko.luckperms.standalone.app.integration.StandaloneSender;
 import net.kyori.adventure.text.Component;
@@ -51,7 +50,7 @@ public class StandaloneSenderFactory extends SenderFactory<LPStandalonePlugin, S
 
     @Override
     protected void sendMessage(StandaloneSender sender, Component message) {
-        Component rendered = TranslationManager.render(message, sender.getLocale());
+        Component rendered = renderMessage(message, sender.getLocale());
         sender.sendMessage(rendered);
     }
 

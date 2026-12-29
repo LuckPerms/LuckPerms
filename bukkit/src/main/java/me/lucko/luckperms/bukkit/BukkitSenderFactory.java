@@ -27,7 +27,6 @@ package me.lucko.luckperms.bukkit;
 
 import me.lucko.luckperms.bukkit.util.PaperAdventureBridge;
 import me.lucko.luckperms.bukkit.util.PlayerLocaleUtil;
-import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.sender.Sender;
 import me.lucko.luckperms.common.sender.SenderFactory;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
@@ -126,7 +125,7 @@ public abstract class BukkitSenderFactory extends SenderFactory<LPBukkitPlugin, 
             if (sender instanceof Player) {
                 locale = PlayerLocaleUtil.getLocale((Player) sender);
             }
-            Component rendered = TranslationManager.render(message, locale);
+            Component rendered = renderMessage(message, locale);
             this.bridge.sendMessage(sender, rendered);
         }
     }
@@ -144,7 +143,11 @@ public abstract class BukkitSenderFactory extends SenderFactory<LPBukkitPlugin, 
 
         @Override
         protected void sendMessage0(CommandSender sender, Component message) {
-            this.audiences.sender(sender).sendMessage(message);
+            Locale locale = null;
+            if (sender instanceof Player) {
+                locale = PlayerLocaleUtil.getLocale((Player) sender);
+            }
+            this.audiences.sender(sender).sendMessage(renderMessage(message, locale));
         }
 
         @Override
