@@ -44,6 +44,7 @@ import ninja.leaping.configurate.ConfigurationNode;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -100,7 +101,7 @@ public class SeparatedConfigurateStorage extends AbstractConfigurateStorage {
 
     @Override
     protected ConfigurationNode readFile(StorageLocation location, String name) throws IOException {
-        Path file = getDirectory(location).resolve(name + this.fileExtension);
+        Path file = resolveFile(location, name);
         registerFileAction(location, file);
         return readFile(file);
     }
@@ -121,7 +122,7 @@ public class SeparatedConfigurateStorage extends AbstractConfigurateStorage {
 
     @Override
     protected void saveFile(StorageLocation location, String name, ConfigurationNode node) throws IOException {
-        Path file = getDirectory(location).resolve(name + this.fileExtension);
+        Path file = resolveFile(location, name);
         registerFileAction(location, file);
         saveFile(file, node);
     }
@@ -143,6 +144,23 @@ public class SeparatedConfigurateStorage extends AbstractConfigurateStorage {
 
     private Path getDirectory(StorageLocation location) {
         return this.fileGroups.get(location).directory;
+    }
+
+    private Path resolveFile(StorageLocation location, String name) throws IOException {
+        Path directory = getDirectory(location).toAbsolutePath().normalize();
+        Path file;
+
+        try {
+            file = directory.resolve(name + this.fileExtension).normalize();
+        } catch (InvalidPathException e) {
+            throw new IOException("Invalid file name: " + name, e);
+        }
+
+        if (!directory.equals(file.getParent())) {
+            throw new IOException("File is outside the storage directory: " + name);
+        }
+
+        return file;
     }
 
     private void registerFileAction(StorageLocation type, Path file) {

@@ -25,6 +25,7 @@
 
 package me.lucko.luckperms.common.storage;
 
+import me.lucko.luckperms.common.model.Group;
 import me.lucko.luckperms.common.plugin.LuckPermsPlugin;
 import me.lucko.luckperms.common.storage.implementation.StorageImplementation;
 import me.lucko.luckperms.common.storage.implementation.file.CombinedConfigurateStorage;
@@ -34,10 +35,17 @@ import me.lucko.luckperms.common.storage.implementation.file.loader.JsonLoader;
 import me.lucko.luckperms.common.storage.implementation.file.loader.TomlLoader;
 import me.lucko.luckperms.common.storage.implementation.file.loader.YamlLoader;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.lenient;
 
 public class ConfigurateStorageTest {
@@ -51,6 +59,21 @@ public class ConfigurateStorageTest {
         protected StorageImplementation makeStorage(LuckPermsPlugin plugin) throws Exception {
             lenient().when(this.bootstrap.getDataDirectory()).thenReturn(this.directory);
             return new SeparatedConfigurateStorage(plugin, "YAML", new YamlLoader(), ".yml", "yaml-storage");
+        }
+
+        @Test
+        public void rejectsNamesOutsideStorageDirectory() throws Exception {
+            Path outside = this.directory.resolve("yaml-storage/outside.yml");
+            Files.write(outside, "unchanged".getBytes(StandardCharsets.UTF_8));
+
+            for (String name : new String[] {"../outside", "nested/file", this.directory.resolve("absolute").toString()}) {
+                Group group = new Group(name, this.plugin);
+                assertThrows(IOException.class, () -> this.storage.loadGroup(name), name);
+                assertThrows(IOException.class, () -> this.storage.saveGroup(group), name);
+                assertThrows(IOException.class, () -> this.storage.deleteGroup(group), name);
+            }
+            assertFalse(this.storage.loadGroup("nested/../missing").isPresent());
+            assertEquals("unchanged", new String(Files.readAllBytes(outside), StandardCharsets.UTF_8));
         }
     }
 
