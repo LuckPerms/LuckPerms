@@ -92,7 +92,8 @@ public final class NodeCommandFactory {
 
         if (!node.getContexts().isEmpty()) {
             for (Context context : node.getContexts()) {
-                sb.append(' ').append(context.getKey()).append("=").append(context.getValue());
+                sb.append(' ');
+                appendEscaped(sb, context.getKey() + "=" + context.getValue());
             }
         } else if (explicitGlobalContext) {
             sb.append(" global");
