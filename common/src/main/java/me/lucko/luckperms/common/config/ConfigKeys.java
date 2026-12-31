@@ -373,7 +373,7 @@ public final class ConfigKeys {
         Map<String, SimpleMetaValueSelector.Strategy> strategies = c.getStringMap("meta-value-selection", ImmutableMap.of()).entrySet().stream()
                 .map(e -> {
                     SimpleMetaValueSelector.Strategy parse = SimpleMetaValueSelector.Strategy.parse(e.getValue());
-                    return parse == null ? null : Maps.immutableEntry(e.getKey(), parse);
+                    return parse == null ? null : Maps.immutableEntry(e.getKey().toLowerCase(Locale.ROOT), parse);
                 })
                 .filter(Objects::nonNull)
                 .collect(ImmutableCollectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
