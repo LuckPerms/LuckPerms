@@ -49,6 +49,8 @@ public class NodeCommandFactoryTest {
                 Arguments.of("user test permission unset test", Permission.builder().permission("test").build(), HolderType.USER, false),
                 Arguments.of("user test permission unsettemp test", Permission.builder().permission("test").expiry(1, TimeUnit.HOURS).build(), HolderType.USER, false),
                 Arguments.of("user test permission unset test server=foo world=bar", Permission.builder().permission("test").withContext("server", "foo").withContext("world", "bar").build(), HolderType.USER, false),
+                Arguments.of("user test permission unset test \"world=hello world\"", Permission.builder().permission("test").withContext("world", "hello world").build(), HolderType.USER, false),
+                Arguments.of("user test parent remove test server=foo \"world=hello world\"", Inheritance.builder().group("test").withContext("server", "foo").withContext("world", "hello world").build(), HolderType.USER, false),
                 Arguments.of("user test permission unset test global", Permission.builder().permission("test").build(), HolderType.USER, true),
                 Arguments.of("user test parent remove test", Inheritance.builder().group("test").build(), HolderType.USER, false),
                 Arguments.of("user test parent removetemp test", Inheritance.builder().group("test").expiry(1, TimeUnit.HOURS).build(), HolderType.USER, false),
