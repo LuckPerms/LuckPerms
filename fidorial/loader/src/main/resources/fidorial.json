@@ -1,0 +1,9 @@
+{
+  "id": "luckperms",
+  "name": "LuckPerms",
+  "version": "${pluginVersion}",
+  "main": "me.lucko.luckperms.fidorial.loader.FidorialLoaderPlugin",
+  "authors": ["Luck"],
+  "depends": [],
+  "repositories": ["https://repo.euphyllia.moe/repository/maven-public/"]
+}

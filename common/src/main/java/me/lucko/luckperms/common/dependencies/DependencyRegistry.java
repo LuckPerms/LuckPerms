@@ -64,15 +64,20 @@ public class DependencyRegistry {
             Platform.Type.BUKKIT, Platform.Type.BUNGEECORD, Platform.Type.SPONGE, Platform.Type.NUKKIT
     );
 
+    private static final Set<Dependency> PRELOADED_BY_FIDORIAL = ImmutableSet.of(
+            Dependency.CAFFEINE, Dependency.OKIO, Dependency.OKHTTP, Dependency.BYTEBUDDY, Dependency.EVENT,
+            Dependency.CONFIGURATE_CORE, Dependency.CONFIGURATE_YAML, Dependency.SNAKEYAML
+    );
+
     private final Platform.Type platformType;
 
-    public DependencyRegistry(Platform.Type platformType) {
+    public DependencyRegistry(final Platform.Type platformType) {
         this.platformType = platformType;
     }
 
-    public Set<Dependency> resolveStorageDependencies(Set<StorageType> storageTypes, boolean redis, boolean rabbitmq, boolean nats) {
-        Set<Dependency> dependencies = new LinkedHashSet<>();
-        for (StorageType storageType : storageTypes) {
+    public Set<Dependency> resolveStorageDependencies(final Set<StorageType> storageTypes, final boolean redis, final boolean rabbitmq, final boolean nats) {
+        final Set<Dependency> dependencies = new LinkedHashSet<>();
+        for (final StorageType storageType : storageTypes) {
             dependencies.addAll(STORAGE_DEPENDENCIES.get(storageType));
         }
 
@@ -102,10 +107,22 @@ public class DependencyRegistry {
             dependencies.remove(Dependency.SNAKEYAML);
         }
 
+        if (this.platformType == Platform.Type.FIDORIAL) {
+            dependencies.removeAll(PRELOADED_BY_FIDORIAL);
+        }
+
         return dependencies;
     }
 
-    public void applyRelocationSettings(Dependency dependency, List<Relocation> relocations) {
+    public void applyRelocationSettings(final Dependency dependency, final List<Relocation> relocations) {
+        // plugins have their own classloader on Fidorial, only adventure conflicts with the server
+        if (this.platformType == Platform.Type.FIDORIAL) {
+            if (dependency != Dependency.ADVENTURE) {
+                relocations.clear();
+            }
+            return;
+        }
+
         // support for LuckPerms legacy (bukkit 1.7.10)
         if (!RelocationHandler.DEPENDENCIES.contains(dependency) && isGsonRelocated()) {
             relocations.add(Relocation.of("guava", "com{}google{}common"));
@@ -118,7 +135,7 @@ public class DependencyRegistry {
         }
     }
 
-    public boolean shouldAutoLoad(Dependency dependency) {
+    public boolean shouldAutoLoad(final Dependency dependency) {
         switch (dependency) {
             // all used within 'isolated' classloaders, and are therefore not
             // relocated.
@@ -148,11 +165,11 @@ public class DependencyRegistry {
         return JsonElement.class.getName().startsWith("me.lucko");
     }
 
-    private static boolean classExists(String className) {
+    private static boolean classExists(final String className) {
         try {
             Class.forName(className);
             return true;
-        } catch (Exception e) {
+        } catch (final Exception e) {
             return false;
         }
     }

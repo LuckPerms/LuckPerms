@@ -39,6 +39,8 @@ include (
         'hytale',
         'hytale:loader',
         'hytale:loader-with-deps',
+        'fidorial',
+        'fidorial:loader',
         'sponge',
         'sponge:loader',
         'sponge:sponge-service',
