@@ -65,6 +65,15 @@ public class VelocityCommandExecutor extends CommandManager implements RawComman
     }
 
     @Override
+    public boolean hasPermission(Invocation invocation) {
+        if (invocation.source() instanceof ConsoleCommandSource) {
+            return true;
+        }
+        Sender wrapped = this.plugin.getSenderFactory().wrap(invocation.source());
+        return hasPermissionForAny(wrapped);
+    }
+
+    @Override
     public void execute(Invocation invocation) {
         Sender wrapped = this.plugin.getSenderFactory().wrap(invocation.source());
         List<String> arguments = ArgumentTokenizer.EXECUTE.tokenizeInput(invocation.arguments());
